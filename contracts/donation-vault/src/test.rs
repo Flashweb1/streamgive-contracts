@@ -4273,6 +4273,28 @@ fn memo_33_bytes_is_rejected_with_memo_too_long() {
     assert_eq!(s.token.balance(&s.donor), balance_before);
 }
 
+#[test]
+fn set_memo_enforces_exactly_max_memo_len() {
+    let s = setup();
+    s.token_admin.mint(&s.donor, &1_000);
+    let stream_id = s
+        .client
+        .create_stream(&s.donor, &s.ngo, &s.token.address, &1_000, &10);
+    let max = s.client.max_memo_len() as usize;
+    assert_eq!(max, MAX_MEMO_BYTES as usize);
+
+    let exact = Bytes::from_slice(&s.env, &[b'a'; MAX_MEMO_BYTES as usize]);
+    s.client.set_memo(&stream_id, &exact);
+    assert_eq!(s.client.get_stream(&stream_id).memo, exact);
+
+    let one_over = Bytes::from_slice(&s.env, &[b'b'; MAX_MEMO_BYTES as usize + 1]);
+    assert_eq!(
+        s.client.try_set_memo(&stream_id, &one_over),
+        Err(Ok(Error::MemoTooLong))
+    );
+    assert_eq!(s.client.get_stream(&stream_id).memo, exact);
+}
+
 // =============================================================================
 #[test]
 fn create_stream_rejects_self_stream() {

@@ -6530,6 +6530,38 @@ fn sweep_surplus_to_rejects_the_vault_as_destination() {
 }
 
 #[test]
+fn sweep_surplus_rejects_a_treasury_set_to_the_vault() {
+    let s = setup();
+    s.token_admin.mint(&s.donor, &100);
+    s.token.transfer(&s.donor, &s.client.address, &100);
+
+    // `set_treasury` refuses the vault, so write the legacy value directly.
+    s.env.as_contract(&s.client.address, || {
+        s.env
+            .storage()
+            .instance()
+            .set(&DataKey::Treasury, &s.client.address);
+    });
+
+    let result = s.client.try_sweep_surplus(&s.token.address, &100);
+    assert_eq!(result, Err(Ok(Error::InvalidSweepDestination)));
+    assert_eq!(s.token.balance(&s.client.address), 100);
+}
+
+#[test]
+fn sweep_surplus_accepts_a_normal_treasury() {
+    let s = setup();
+    let treasury = Address::generate(&s.env);
+    s.client.set_treasury(&treasury);
+    s.token_admin.mint(&s.donor, &100);
+    s.token.transfer(&s.donor, &s.client.address, &100);
+
+    s.client.sweep_surplus(&s.token.address, &100);
+    assert_eq!(s.token.balance(&treasury), 100);
+    assert_eq!(s.token.balance(&s.client.address), 0);
+}
+
+#[test]
 fn sweep_surplus_to_rejects_non_positive_amount() {
     let s = setup();
     let destination = Address::generate(&s.env);

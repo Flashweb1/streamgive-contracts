@@ -2526,6 +2526,23 @@ fn donor_totals_tracks_streams_and_tokens_through_settlement_and_refunds() {
 }
 
 #[test]
+fn donor_totals_committed_drops_by_the_reduced_amount() {
+    let s = setup();
+    s.token_admin.mint(&s.donor, &1_000);
+    let stream_id = s
+        .client
+        .create_stream(&s.donor, &s.ngo, &s.token.address, &1_000, &10);
+    let before = s.client.donor_totals(&s.donor, &s.token.address);
+    assert_eq!(before.committed, 1_000);
+
+    s.client.reduce_balance(&stream_id, &300);
+
+    let after = s.client.donor_totals(&s.donor, &s.token.address);
+    assert_eq!(after.committed, before.committed - 300);
+    assert_eq!(after.withdrawn, before.withdrawn);
+}
+
+#[test]
 fn donor_totals_reads_legacy_streams_and_indexes_them_on_next_write() {
     let s = setup();
     let token = &s.token.address;

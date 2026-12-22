@@ -9679,6 +9679,20 @@ fn withdraw_is_rejected_while_paused_and_pays_nothing() {
 }
 
 #[test]
+fn reduce_balance_on_a_paused_stream_returns_stream_paused() {
+    let s = setup();
+    let stream_id = paused_test_stream(&s);
+    s.client.pause_stream(&stream_id);
+
+    assert_eq!(
+        s.client.try_reduce_balance(&stream_id, &100),
+        Err(Ok(Error::StreamPaused))
+    );
+    assert_eq!(s.client.get_stream(&stream_id).balance, 1_000);
+    assert_eq!(s.token.balance(&s.donor), 0);
+}
+
+#[test]
 fn a_pause_longer_than_the_stream_would_last_does_not_drain_it() {
     let s = setup();
     let stream_id = paused_test_stream(&s);
